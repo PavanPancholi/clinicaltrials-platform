@@ -12,6 +12,8 @@
   --link: #14598f;
   --series-1: #257de0;
   --series-2: #f47230;
+  /* Page margin: grows on wide windows so content stays 76rem wide. */
+  --gutter: max(clamp(1rem, 4vw, 3rem), (100% - 76rem) / 2);
   --good: #16763a;
   --bad: #b3261e;
   font-family: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
@@ -133,6 +135,9 @@ fieldset {
   border: 0;
   min-width: 0;
 }
+legend {
+  padding: 0;
+}
 legend,
 .field {
   font-weight: 650;
@@ -172,7 +177,7 @@ legend,
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 2rem;
-  padding: 0.75rem clamp(1rem, 4vw, 3rem);
+  padding: 0.75rem var(--gutter);
   background: var(--bottle);
   color: #fff;
 }
@@ -210,13 +215,11 @@ legend,
 }
 main {
   width: 100%;
-  max-width: 82rem;
-  margin: 0 auto;
-  padding: 2rem clamp(1rem, 4vw, 3rem) 4rem;
+  padding: 2rem var(--gutter) 4rem;
   flex: 1;
 }
 footer {
-  padding: 1.25rem clamp(1rem, 4vw, 3rem);
+  padding: 1.25rem var(--gutter);
   background: var(--ground);
   color: var(--muted);
   font-size: 0.875rem;
@@ -620,9 +623,6 @@ td select {
   border-left: 1px solid var(--rule);
   font-size: 0.8125rem;
   color: var(--muted);
-}
-.timeline-grid span:last-of-type:not(.today) {
-  color: transparent;
 }
 .timeline-grid .today {
   top: auto;

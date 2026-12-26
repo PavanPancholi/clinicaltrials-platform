@@ -151,7 +151,7 @@ function TimelineChart({ trials }: { trials: TrialDetail[] }) {
         <div className="timeline-grid" aria-hidden="true">
           {timeline.years.map((y) => (
             <span key={y.year} style={{ left: `${y.at}%` }}>
-              {y.year}
+              {y.at < 95 && y.year}
             </span>
           ))}
           {timeline.today !== null && (
@@ -165,17 +165,18 @@ function TimelineChart({ trials }: { trials: TrialDetail[] }) {
             const trial = trials[i];
             if (!trial) return null;
             const dates = `${formatMonth(trial.start_date)} to ${formatMonth(trial.completion_date ?? trial.primary_completion_date)}`;
-            const main = row.primary ?? row.end;
             return (
               <li key={row.id} title={`${trial.brief_title}: ${dates}`}>
                 <span className="timeline-label">
                   {row.id} <span className="note">{dates}</span>
                 </span>
                 <span className="timeline-lane">
-                  {row.start !== null && row.end !== null && main !== null && (
+                  {row.start !== null && row.end !== null && (
                     <>
                       <i className="tail" style={{ left: `${row.start}%`, width: `${row.end - row.start}%` }} />
-                      <i className="main" style={{ left: `${row.start}%`, width: `${main - row.start}%` }} />
+                      {row.primary !== null && (
+                        <i className="main" style={{ left: `${row.start}%`, width: `${row.primary - row.start}%` }} />
+                      )}
                     </>
                   )}
                 </span>
