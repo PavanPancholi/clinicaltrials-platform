@@ -12,7 +12,7 @@ from typing import Any
 
 from redis.exceptions import RedisError
 
-from app.errors import RateLimitedError
+from app.errors import RateLimitedError, ServiceUnavailableError
 from app.redis import get_redis
 
 logger = logging.getLogger(__name__)
@@ -51,3 +51,21 @@ def check_rate_limit(scope: str, client: str, limit: int, now: float | None = No
             f"Too many requests. Try again in {retry_after} seconds.",
             headers={"Retry-After": str(retry_after)},
         )
+
+
+def spend_daily_quota(scope: str, client: str, limit: int) -> None:
+    """Count one use of something that costs money, and stop at the daily limit.
+
+    Unlike ``check_rate_limit`` this refuses when Redis is down: an outage must not lift the only
+    cap on spending. The day is a UTC calendar day.
+    """
+    key = f"ctip:quota:{scope}:{client}:{int(time.time() // 86400)}"
+    try:
+        with get_redis().pipeline() as pipe:
+            pipe.incr(key)
+            pipe.expire(key, 2 * 86400)
+            used = pipe.execute()[0]
+    except RedisError as exc:
+        raise ServiceUnavailableError("This is unavailable right now. Try again soon.") from exc
+    if used > limit:
+        raise RateLimitedError("The daily limit has been reached. Try again tomorrow.")

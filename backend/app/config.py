@@ -30,9 +30,20 @@ class Settings(BaseSettings):
     ctgov_requests_per_minute: int = Field(default=40, ge=1)
     max_import_size: int = 5000
 
+    # Plain-English questions are off until this key is set. Each question costs money, so there is
+    # a daily limit per user and one for the whole site.
+    anthropic_api_key: SecretStr = SecretStr("")
+    question_model: str = "claude-haiku-5-5"
+    questions_per_user_per_day: int = 30
+    questions_per_day: int = 200
+
     cache_ttl_seconds: int = 600
     rate_limit_per_minute: int = 120
     auth_rate_limit_per_minute: int = 10
+
+    @property
+    def questions_enabled(self) -> bool:
+        return bool(self.anthropic_api_key.get_secret_value())
 
     @model_validator(mode="after")
     def _require_real_secret_in_production(self) -> "Settings":

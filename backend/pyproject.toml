@@ -5,6 +5,7 @@ description = "REST API and background workers for the ClinicalTrials Intelligen
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.18",
+    "anthropic>=2.25,<3",
     "argon2-cffi>=25.1",
     "celery[redis]>=5.6",
     "email-validator>=2.2",

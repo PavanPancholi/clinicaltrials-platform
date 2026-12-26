@@ -9,6 +9,7 @@ x-backend: &backend
     CTIP_DATABASE_URL: postgresql+psycopg://ctip:${POSTGRES_PASSWORD:-ctip}@db:5432/ctip
     CTIP_REDIS_URL: redis://redis:6379/0
     CTIP_JWT_SECRET: ${CTIP_JWT_SECRET:-dev-only-secret-change-me-dev-only-secret}
+    CTIP_ANTHROPIC_API_KEY: ${CTIP_ANTHROPIC_API_KEY:-}
     CTIP_COOKIE_SECURE: ${CTIP_COOKIE_SECURE:-false}
   depends_on:
     migrate: { condition: service_completed_successfully }

@@ -7,7 +7,7 @@ from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api import admin, analytics, auth, collections, imports, trials
+from app.api import admin, analytics, auth, collections, imports, questions, trials
 from app.api.deps import DbSession, limit_requests
 from app.config import get_settings
 from app.errors import register_error_handlers
@@ -62,7 +62,7 @@ def create_app() -> FastAPI:
         dependencies=[Depends(limit_requests)],
         responses={"4XX": {"model": ErrorResponse, "description": "Any client error"}},
     )
-    for module in (auth, trials, analytics, collections, imports, admin):
+    for module in (auth, trials, analytics, collections, questions, imports, admin):
         api.include_router(module.router)
     app.include_router(api)
     app.include_router(health)

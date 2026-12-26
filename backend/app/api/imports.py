@@ -7,7 +7,7 @@ from kombu.exceptions import OperationalError
 from sqlalchemy import select
 
 from app.api.deps import DbSession, Researcher
-from app.errors import AppError, NotFoundError
+from app.errors import NotFoundError, ServiceUnavailableError
 from app.models import ImportJob, ImportStatus
 from app.schemas.imports import ImportCreate, ImportOut
 from app.services.imports import create_import
@@ -15,11 +15,6 @@ from app.worker.tasks import run_import_task
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/imports", tags=["imports"])
-
-
-class QueueUnavailableError(AppError):
-    status_code = 503
-    code = "queue_unavailable"
 
 
 @router.post("", status_code=202)
@@ -34,7 +29,7 @@ def start(data: ImportCreate, user: Researcher, db: DbSession) -> ImportOut:
         job.error = "The background queue was unavailable."
         job.finished_at = datetime.now(UTC)
         db.commit()
-        raise QueueUnavailableError("Imports are unavailable right now. Try again soon.") from exc
+        raise ServiceUnavailableError("Imports are unavailable right now. Try again soon.") from exc
     return ImportOut.model_validate(job)
 
 

@@ -61,6 +61,13 @@ class UpstreamError(AppError):
     code = "upstream_error"
 
 
+class ServiceUnavailableError(AppError):
+    """Something this feature depends on is switched off or down."""
+
+    status_code = 503
+    code = "service_unavailable"
+
+
 def _response(
     status: int,
     code: str,
