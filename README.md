@@ -58,6 +58,8 @@ docker compose exec api python -m app.cli create-admin you@example.com
 
 Open <http://localhost:8080>. API documentation is at <http://localhost:8080/api/docs>.
 
+Stop it with `docker compose down`. Your data is kept; add `--volumes` to delete it too.
+
 For a public deployment, copy `.env.example` to `.env`, fill it in, and put HTTPS in front.
 
 ### Switch on plain-English questions (optional)
