@@ -58,9 +58,13 @@ jobs:
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v7
-      - run: docker compose up --build --detach --wait --wait-timeout 180 db redis api worker web
+      - run: docker compose up --build --detach --wait --wait-timeout 180 db redis api worker scheduler web
       - run: curl --fail --silent --show-error http://localhost:8080/api/v1/trials/facets
       - run: curl --fail --silent --show-error http://localhost:8080/dashboard | grep --quiet 'id="root"'
+      - name: Check that no container keeps crashing and restarting
+        run: |
+          docker inspect --format '{{.Name}} {{.RestartCount}}' $(docker compose ps --all --quiet) | tee restarts.txt
+          ! grep --invert-match --quiet ' 0$' restarts.txt
       - if: failure()
         run: docker compose logs
 
