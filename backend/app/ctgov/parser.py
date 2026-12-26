@@ -35,6 +35,11 @@ def _unique(values: list[str | None]) -> list[str]:
     return list(seen.values())
 
 
+def _plain(markdown: str | None) -> str | None:
+    """Texts arrive as Markdown with escapes such as ``kg/m\\^2``; show plain text."""
+    return re.sub(r"\\([^\w\s])", r"\1", markdown) if markdown else None
+
+
 def _strip_nul(value: Any) -> Any:
     """PostgreSQL text and jsonb cannot hold NUL characters."""
     if isinstance(value, str):
@@ -76,7 +81,7 @@ def parse_study(study: dict[str, Any]) -> dict[str, Any]:
         "brief_title": title,
         "official_title": ident.get("officialTitle"),
         "acronym": ident.get("acronym"),
-        "brief_summary": module("description").get("briefSummary"),
+        "brief_summary": _plain(module("description").get("briefSummary")),
         "overall_status": status.get("overallStatus") or "UNKNOWN",
         "study_type": design.get("studyType"),
         "phases": design.get("phases") or [],
@@ -91,7 +96,7 @@ def parse_study(study: dict[str, Any]) -> dict[str, Any]:
         "countries": sorted(_unique([loc.get("country") for loc in locations])),
         "location_count": len(locations),
         "interventions": [
-            {"type": i.get("type"), "name": i["name"], "description": i.get("description")}
+            {"type": i.get("type"), "name": i["name"], "description": _plain(i.get("description"))}
             for i in module("armsInterventions").get("interventions") or []
             if i.get("name")
         ],
@@ -100,7 +105,7 @@ def parse_study(study: dict[str, Any]) -> dict[str, Any]:
             for o in module("outcomes").get("primaryOutcomes") or []
             if o.get("measure")
         ],
-        "eligibility_criteria": eligibility.get("eligibilityCriteria"),
+        "eligibility_criteria": _plain(eligibility.get("eligibilityCriteria")),
         "sex": eligibility.get("sex"),
         "minimum_age": eligibility.get("minimumAge"),
         "maximum_age": eligibility.get("maximumAge"),

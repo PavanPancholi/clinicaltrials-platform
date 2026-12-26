@@ -13,14 +13,6 @@ import type { YearTrend } from "../api/types";
 import { formatCompact, formatNumber } from "../lib/format";
 
 const VIEWS = {
-  participants: {
-    name: "Participants",
-    note: "Everyone enrolled, by the year the trial started. A few very large studies can dominate a year.",
-    series: [
-      { key: "actual_enrollment", name: "Enrolled", color: "var(--series-1)" },
-      { key: "estimated_enrollment", name: "Planned, not final", color: "var(--series-2)" },
-    ],
-  },
   trials: {
     name: "Trials started",
     note: "How many trials started each year.",
@@ -31,16 +23,24 @@ const VIEWS = {
     note: "The median number of participants: half of that year's trials are larger, half are smaller.",
     series: [{ key: "median_enrollment", name: "Median participants", color: "var(--series-1)" }],
   },
+  participants: {
+    name: "Participants",
+    note: "Everyone enrolled, by the year the trial started. A few very large studies can dominate a year.",
+    series: [
+      { key: "actual_enrollment", name: "Enrolled", color: "var(--series-1)" },
+      { key: "estimated_enrollment", name: "Planned, not final", color: "var(--series-2)" },
+    ],
+  },
 } as const;
 type View = keyof typeof VIEWS;
 
 export function EnrollmentChart({ data }: { data: YearTrend[] }) {
-  const [view, setView] = useState<View>("participants");
+  const [view, setView] = useState<View>("trials");
   const { note, series } = VIEWS[view];
   return (
     <section className="chart wide">
       <div className="chart-head">
-        <h2>Enrollment by start year</h2>
+        <h2>Trends by start year</h2>
         <div className="switch" role="group" aria-label="What to show">
           {(Object.keys(VIEWS) as View[]).map((key) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}>

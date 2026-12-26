@@ -67,5 +67,10 @@ def test_impossible_enrollment_becomes_unknown(count: object) -> None:
     assert row["enrollment_type"] is None
 
 
+def test_markdown_escapes_are_removed() -> None:
+    row = parse_study(make_study(summary=r"BMI \>= 27 kg/m\^2"))
+    assert row["brief_summary"] == "BMI >= 27 kg/m^2"
+
+
 def test_nul_characters_are_removed() -> None:
     assert parse_study(make_study(title="A\x00B"))["brief_title"] == "AB"

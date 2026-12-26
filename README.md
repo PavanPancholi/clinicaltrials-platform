@@ -4,7 +4,11 @@ Search, compare and analyze real clinical trials from [ClinicalTrials.gov](https
 
 [![CI](https://github.com/PavanPancholi/clinicaltrials-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/PavanPancholi/clinicaltrials-platform/actions/workflows/ci.yml)
 
-<!-- screenshots -->
+![Search results with three trials picked for comparison](docs/images/search.png)
+
+| Compare | Dashboard |
+|---|---|
+| ![Three trials side by side with their timelines](docs/images/compare.png) | ![Trends, phases and sponsors](docs/images/dashboard.png) |
 
 ClinicalTrials.gov answers "find me this trial" well, but not "how do these four trials differ?" or "how has
 enrollment in this disease changed?". This platform copies trials into its own database so those questions
