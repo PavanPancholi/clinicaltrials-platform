@@ -127,3 +127,10 @@ export interface ImportJob {
   error: string | null;
   created_at: string;
 }
+
+export interface Answer {
+  passages: { text: string; sources: { nct_id: string | null; quote: string }[] }[];
+  filters: Record<string, string | string[] | number | boolean | null>;
+  total_matches: number;
+  trials_read: string[];
+}

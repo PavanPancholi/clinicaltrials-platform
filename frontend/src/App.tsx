@@ -4,6 +4,7 @@ import type { Role } from "./api/types";
 import { hasRole, useAuth } from "./auth/AuthContext";
 import { Empty, Loading } from "./components/Feedback";
 import { Layout } from "./components/Layout";
+import { AskPage } from "./pages/AskPage";
 import { CollectionPage } from "./pages/CollectionPage";
 import { CollectionsPage } from "./pages/CollectionsPage";
 import { ComparePage } from "./pages/ComparePage";
@@ -39,6 +40,7 @@ export function App() {
         <Route path="trials/:nctId" element={<TrialPage />} />
         <Route path="compare" element={<ComparePage />} />
         <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="ask" element={<AskPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="collections" element={<Guarded role="viewer" page={CollectionsPage} />} />
         <Route path="collections/:id" element={<Guarded role="viewer" page={CollectionPage} />} />

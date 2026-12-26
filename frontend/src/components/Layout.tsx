@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { hasRole, useAuth } from "../auth/AuthContext";
+import { useQuestionsEnabled } from "../pages/AskPage";
 import { CompareTray } from "./CompareTray";
 import { Loading } from "./Feedback";
 
 export function Layout() {
   const { user, ready, logOut } = useAuth();
   const navigate = useNavigate();
+  const questions = useQuestionsEnabled();
   return (
     <>
       <a className="skip" href="#main">
@@ -21,6 +23,7 @@ export function Layout() {
             Search
           </NavLink>
           <NavLink to="/dashboard">Dashboard</NavLink>
+          {questions.data?.enabled && <NavLink to="/ask">Ask</NavLink>}
           {user && <NavLink to="/collections">Collections</NavLink>}
           {hasRole(user, "researcher") && <NavLink to="/imports">Imports</NavLink>}
           {hasRole(user, "admin") && <NavLink to="/users">Users</NavLink>}

@@ -20,6 +20,7 @@ have quick answers.
 - **Compare** two to four trials side by side, with differences highlighted and timelines on one axis
 - **Dashboard** of enrollment trends, phases, sponsors and countries for any search
 - **Collections** of saved trials with private notes
+- **Plain-English questions** answered from the stored trials, with a quote for every source (optional, off by default)
 - **PDF reports** of a comparison or a collection
 - **Background imports** from ClinicalTrials.gov with live progress, and a nightly refresh of saved trials
 - **Three roles**: viewers search and save, researchers also import, admins also manage users
@@ -59,6 +60,20 @@ Open <http://localhost:8080>. API documentation is at <http://localhost:8080/api
 
 For a public deployment, copy `.env.example` to `.env`, fill it in, and put HTTPS in front.
 
+### Switch on plain-English questions (optional)
+
+This feature uses the [Claude API](https://platform.claude.com), which bills you per question. With the default
+model, Claude Haiku 5.5, a question should cost well under one cent; that is an estimate from list prices, not a
+measurement. Create a key, then:
+
+```bash
+echo "CTIP_ANTHROPIC_API_KEY=your-key" >> .env
+docker compose up --detach --wait
+```
+
+An "Ask" page appears for everyone, and logged-in users can ask. Limits of 30 questions a day per user and 200 for
+the whole site keep costs bounded. Without a key, everything else works as before.
+
 ## Architecture
 
 ```mermaid
@@ -70,6 +85,7 @@ flowchart LR
   redis --> worker[Celery worker]
   worker --> db
   worker --> ctgov[ClinicalTrials.gov API]
+  api -.->|optional| claude[Claude API]
 ```
 
 [docs/architecture.md](docs/architecture.md) explains each design decision, what it costs, and the known limits.
@@ -79,6 +95,7 @@ flowchart LR
 | API | Python, FastAPI, SQLAlchemy, Alembic, Pydantic |
 | Data | PostgreSQL full-text search, Redis |
 | Background work | Celery |
+| Questions | Claude API with structured outputs and citations |
 | Frontend | React, TypeScript, TanStack Query, Recharts |
 | Quality | Pytest, Vitest, mypy, Ruff, ESLint, GitHub Actions |
 

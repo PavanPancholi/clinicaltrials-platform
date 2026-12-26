@@ -43,6 +43,24 @@ sequenceDiagram
   R->>A: GET /imports (polling)
 ```
 
+## What happens to a question
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant A as API
+  participant M as Claude
+  participant D as PostgreSQL
+  U->>A: "How many phase 3 asthma trials are recruiting?"
+  A->>M: question
+  M-->>A: search filters (structured output)
+  A->>A: validate filters
+  A->>D: count, and fetch the 8 best matches
+  A->>M: question + counts + 8 trials
+  M-->>A: answer with citations
+  A-->>U: answer, quotes, and a link to the search used
+```
+
 ## Data model
 
 ```mermaid
@@ -111,6 +129,16 @@ ID make the repeat harmless, and finished jobs are skipped.
 Enrollment is very skewed. One registry with a million people outweighs thousands of ordinary trials, so
 the dashboard also shows the median.
 
+**The language model proposes a search and PostgreSQL does the counting.**
+The model never writes SQL. It fills in the same filters a person can set, and they pass the same validation.
+Counts come from the database, because models are unreliable at counting. Quotes come from the Claude API's
+citations feature, which extracts them from the text it was sent, so a quote cannot be invented. The model can still
+draw a wrong conclusion from a correct quote, which is why the page shows the quotes and the search that was used.
+
+**Daily limits on questions fail closed.**
+Every other use of Redis lets requests through during an outage. This one refuses, because it is the only cap on
+spending.
+
 ## Complexity of the main queries
 
 | Query | How | Cost |
@@ -122,6 +150,9 @@ the dashboard also shows the median.
 
 ## Known limits
 
+- Questions have been tested against simulated Claude API responses only. How good the answers are has not been
+  measured yet; that needs a set of questions with known answers.
+- A question about details of many trials is answered from the 8 best matches, and the page says so.
 - Filters on conditions work through text search, not through a controlled vocabulary such as MeSH.
 - Rate limits are per IP address, so people behind one office network share a limit.
 - There is no email verification or password reset, because the project has no mail service.

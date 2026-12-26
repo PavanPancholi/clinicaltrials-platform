@@ -775,3 +775,41 @@ td select {
 progress {
   accent-color: var(--series-1);
 }
+
+/* Questions */
+.examples {
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+}
+.examples button {
+  text-align: left;
+}
+.answer {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 2px solid var(--ink);
+}
+.answer > .prose {
+  font-size: 1.125rem;
+}
+.answer sup {
+  line-height: 0;
+  margin-left: 0.15rem;
+}
+.sources {
+  margin: 0.5rem 0 0;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.sources li:target {
+  background: var(--marker-soft);
+}
+blockquote {
+  margin: 0.25rem 0 0;
+  max-width: 70ch;
+  color: var(--muted);
+  white-space: pre-line;
+}
