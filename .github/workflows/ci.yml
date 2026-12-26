@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: ctip, POSTGRES_PASSWORD: ctip, POSTGRES_DB: ctip_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ctip" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with: { python-version: "3.13" }
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy app
+      - run: uv run pytest --cov=app --cov-report=term --cov-fail-under=85
+      - name: Check that migrations match the models
+        run: uv run alembic check
+        env: { CTIP_DATABASE_URL: "postgresql+psycopg://ctip:ctip@localhost:5432/ctip_test" }
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # Builds the real images and checks that the whole stack starts and answers.
+  stack:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach --wait --wait-timeout 180 db redis api worker web
+      - run: curl --fail --silent --show-error http://localhost:8080/api/v1/trials/facets
+      - run: curl --fail --silent --show-error http://localhost:8080/dashboard | grep --quiet 'id="root"'
+      - if: failure()
+        run: docker compose logs
+
+  # Publishes both images to the GitHub Container Registry when a version tag is pushed.
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    needs: stack
+    permissions: { contents: read, packages: write }
+    strategy:
+      matrix: { part: [backend, frontend] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-${{ matrix.part }}"
+          docker build --tag "$image:$GITHUB_REF_NAME" --tag "$image:latest" ${{ matrix.part }}
+          docker push --all-tags "$image"

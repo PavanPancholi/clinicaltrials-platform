@@ -1,0 +1,72 @@
+name: ctip
+
+x-backend: &backend
+  build: ./backend
+  image: ctip-backend
+  restart: unless-stopped
+  environment: &backend-env
+    CTIP_ENVIRONMENT: ${CTIP_ENVIRONMENT:-development}
+    CTIP_DATABASE_URL: postgresql+psycopg://ctip:${POSTGRES_PASSWORD:-ctip}@db:5432/ctip
+    CTIP_REDIS_URL: redis://redis:6379/0
+    CTIP_JWT_SECRET: ${CTIP_JWT_SECRET:-dev-only-secret-change-me-dev-only-secret}
+    CTIP_COOKIE_SECURE: ${CTIP_COOKIE_SECURE:-false}
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ctip
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ctip}
+      POSTGRES_DB: ctip
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ctip -h 127.0.0.1"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  # Runs once before the API and workers start.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: alembic upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health/ready', timeout=3)"]
+      interval: 5s
+      retries: 12
+
+  worker:
+    <<: *backend
+    # One import at a time keeps us under the ClinicalTrials.gov request limit.
+    command: celery -A app.worker.celery_app worker --concurrency 1
+
+  scheduler:
+    <<: *backend
+    command: celery -A app.worker.celery_app beat --schedule /tmp/celerybeat-schedule
+
+  web:
+    build: ./frontend
+    image: ctip-frontend
+    restart: unless-stopped
+    ports: ["${CTIP_PORT:-8080}:80"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  db-data:
